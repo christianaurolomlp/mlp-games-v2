@@ -399,7 +399,8 @@
         <h3>➕ Añadir Manual</h3>
         <div class="manual-add">
           <input id="manual-name" placeholder="Usuario">
-          <select id="manual-crypto"></select>
+          <input id="manual-crypto" placeholder="BTC, ETH..." list="crypto-datalist" style="width:90px">
+          <datalist id="crypto-datalist"></datalist>
           <button onclick="addManual()">+</button>
         </div>
       </div>
@@ -447,9 +448,47 @@ const CRYPTO_LOGOS = {
   SHIB: 'https://assets.coingecko.com/coins/images/11939/small/shiba.png',
   LTC: 'https://assets.coingecko.com/coins/images/2/small/litecoin.png',
   PEPE: 'https://assets.coingecko.com/coins/images/29850/small/pepe-token.jpeg',
+  MATIC: 'https://assets.coingecko.com/coins/images/4713/small/matic-token-icon.png',
+  DOT: 'https://assets.coingecko.com/coins/images/12171/small/polkadot.png',
+  UNI: 'https://assets.coingecko.com/coins/images/12504/small/uni.jpg',
+  ATOM: 'https://assets.coingecko.com/coins/images/1481/small/cosmos_hub.png',
+  TRX: 'https://assets.coingecko.com/coins/images/1094/small/tron-logo.png',
+  TON: 'https://assets.coingecko.com/coins/images/17980/small/ton_symbol.png',
+  NEAR: 'https://assets.coingecko.com/coins/images/10365/small/near.jpg',
+  APT: 'https://assets.coingecko.com/coins/images/26455/small/aptos_round.png',
+  ARB: 'https://assets.coingecko.com/coins/images/16547/small/photo_2023-03-29_21.47.00.jpeg',
+  OP: 'https://assets.coingecko.com/coins/images/25244/small/Optimism.png',
+  SUI: 'https://assets.coingecko.com/coins/images/26375/small/sui_asset.jpeg',
+  INJ: 'https://assets.coingecko.com/coins/images/12882/small/Secondary_Symbol.png',
+  WIF: 'https://assets.coingecko.com/coins/images/33566/small/dogwifhat.jpg',
+  FLOKI: 'https://assets.coingecko.com/coins/images/16746/small/PNG_image.png',
+  BONK: 'https://assets.coingecko.com/coins/images/28600/small/bonk.jpg',
+  FTM: 'https://assets.coingecko.com/coins/images/4001/small/Fantom_round.png',
+  AAVE: 'https://assets.coingecko.com/coins/images/12645/small/AAVE.png',
+  ICP: 'https://assets.coingecko.com/coins/images/14495/small/Internet_Computer_logo.png',
+  FIL: 'https://assets.coingecko.com/coins/images/12817/small/filecoin.png',
+  RUNE: 'https://assets.coingecko.com/coins/images/6595/small/Rune200x200.png',
+  KAS: 'https://assets.coingecko.com/coins/images/25751/small/kaspa-icon-exchanges.png',
 };
 
-const CRYPTO_LIST = Object.keys(CRYPTO_LOGOS);
+// All valid cryptos for the select (includes ones without logos — they get a generated fallback)
+const ALL_VALID_CRYPTOS = [
+  'BTC','ETH','BNB','SOL','XRP','DOGE','ADA','AVAX','DOT','LINK',
+  'MATIC','UNI','SHIB','LTC','TRX','ATOM','XMR','ETC','XLM','NEAR',
+  'APT','ARB','OP','SUI','SEI','INJ','TIA','FET','RNDR','WLD','PEPE',
+  'FLOKI','BONK','WIF','AAVE','MKR','CRV','LDO','RUNE','IMX','FTM',
+  'SAND','MANA','AXS','GALA','ENJ','FLOW','CHZ','DYDX','GMX','STX',
+  'ICP','FIL','GRT','QNT','HBAR','VET','ALGO','EOS','THETA','EGLD',
+  'KAVA','ROSE','HOT','ONDO','JASMY','TAO','KAS','TON','NOT','EIGEN',
+  'TRUMP','ENA','PNUT','GOAT','TURBO','PRIME','BEAM','RONIN','BERA',
+  'KAITO','LAYER','COW','SCR','MUBARAK','TUT',
+];
+
+function getCryptoLogo(symbol) {
+  return CRYPTO_LOGOS[symbol] || null;
+}
+
+const CRYPTO_LIST = ALL_VALID_CRYPTOS;
 
 const memberBadgeRe = /^(miembro|usuario|member|subscriber|suscriptor|patron|fan|top fan|actividad|nuevo miembro).{0,40}$/i;
 
@@ -501,17 +540,17 @@ function updateTimerDisplay() {
 }
 
 /* ═══════════════════════════ CRYPTO SELECT ═══════════════════════════ */
-const cryptoSelect = document.getElementById('manual-crypto');
+const cryptoDatalist = document.getElementById('crypto-datalist');
 CRYPTO_LIST.forEach(c => {
   const opt = document.createElement('option');
-  opt.value = c; opt.textContent = c;
-  cryptoSelect.appendChild(opt);
+  opt.value = c;
+  cryptoDatalist.appendChild(opt);
 });
 
 /* ═══════════════════════════ PARTICIPANTS ═══════════════════════════ */
 function addParticipant(name, crypto) {
   crypto = crypto.toUpperCase();
-  if (!CRYPTO_LOGOS[crypto]) return;
+  if (!crypto || !name) return;
   if (participants.find(p => p.name.toLowerCase() === name.toLowerCase())) return;
   participants.push({ name, crypto, pct: 0 });
   renderParticipantList();
@@ -526,10 +565,11 @@ function removeParticipant(idx) {
 
 function addManual() {
   const name = document.getElementById('manual-name').value.trim();
-  const crypto = document.getElementById('manual-crypto').value;
-  if (!name) return;
+  const crypto = document.getElementById('manual-crypto').value.trim().toUpperCase();
+  if (!name || !crypto) return;
   addParticipant(name, crypto);
   document.getElementById('manual-name').value = '';
+  document.getElementById('manual-crypto').value = '';
 }
 document.getElementById('manual-name').addEventListener('keydown', e => { if (e.key === 'Enter') addManual(); });
 
@@ -539,7 +579,7 @@ function renderParticipantList() {
   countEl.textContent = participants.length;
   el.innerHTML = participants.map((p, i) => `
     <div class="participant-item">
-      <img src="${CRYPTO_LOGOS[p.crypto]}" onerror="this.style.display='none'">
+      <img src="${getCryptoLogo(p.crypto) || ''}" onerror="this.style.display='none'">
       <span class="p-name">${p.name}</span>
       <span class="p-crypto">${p.crypto}</span>
       <span class="p-remove" onclick="removeParticipant(${i})">✕</span>
@@ -572,7 +612,7 @@ async function importChat() {
       data.participants.forEach(p => {
         const name = p.name || p.username || p.user;
         const crypto = (p.crypto || p.coin || p.symbol || '').toUpperCase();
-        if (name && crypto && CRYPTO_LOGOS[crypto]) {
+        if (name && crypto) {
           addParticipant(name, crypto);
           added++;
         }
@@ -611,7 +651,7 @@ function renderLanes() {
     <div class="lane" data-idx="${i}">
       <div class="lane-info">
         <div class="lane-pos${posClass}">${pos}</div>
-        <img class="lane-crypto-logo" src="${CRYPTO_LOGOS[p.crypto]}" onerror="this.style.display='none'">
+        <img class="lane-crypto-logo" src="${getCryptoLogo(p.crypto) || ''}" onerror="this.style.display='none'">
         <div>
           <div class="lane-username">${p.name}</div>
           <div class="lane-crypto-name">${p.crypto}</div>
@@ -628,7 +668,7 @@ function renderLanes() {
           </div>
           <div class="car-body" style="background:linear-gradient(180deg,${color} 0%,${colorDark} 100%)">
             <div class="car-cockpit"></div>
-            <img class="car-logo-img" src="${CRYPTO_LOGOS[p.crypto]}" onerror="this.style.display='none'">
+            <img class="car-logo-img" src="${getCryptoLogo(p.crypto) || ''}" onerror="this.style.display='none'">
             <div class="car-headlight"></div>
             <div class="car-wheel front"><div class="car-wheel-hub"></div></div>
             <div class="car-wheel rear"><div class="car-wheel-hub"></div></div>
@@ -764,7 +804,7 @@ function showWinner() {
     return `
     <div class="podium-spot">
       <div class="podium-avatar" style="border-color:${borderColors[p.place]}">
-        <img src="${CRYPTO_LOGOS[p.crypto]}" onerror="this.style.display='none'">
+        <img src="${getCryptoLogo(p.crypto) || ''}" onerror="this.style.display='none'">
       </div>
       <div class="podium-name">${p.name}</div>
       <div class="podium-crypto">${p.crypto}</div>
